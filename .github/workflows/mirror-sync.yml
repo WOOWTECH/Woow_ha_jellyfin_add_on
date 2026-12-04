@@ -35,6 +35,9 @@ name: mirror-sync
 #   3. the Store's Release workflow creates a Release only for the add-ons
 #      that passed (`components`). Any add-on that failed fails this run; the
 #      others still get their Release.
+#   4. the Store's gate-issues workflow keeps one `upgrade-gate` issue in this
+#      repository per add-on version that failed or is held (暫緩), closed by a
+#      Release of that version or newer (release-gating #287).
 # On the schedule, steps 1-3 run only when the sync pushed a new commit.
 # workflow_dispatch always runs them, so after adding a declaration a manual
 # run checks the same upstream version again.
@@ -258,3 +261,22 @@ jobs:
     with:
       sha: ${{ needs.sync.outputs.sha }}
       components: ${{ needs.upgrade-comparison.outputs.passed }}
+
+  # 4. Upgrade gate issues (release-gating #287): one `upgrade-gate` issue in this
+  # repository per add-on version that failed or is held (暫緩), opened or reopened by
+  # this run, never twice for the same version; closed when the add-on has a stable
+  # Release of that version or newer, or, held, when a run no longer holds it. After
+  # the Release job, so a Release it cut closes its issues. `verdicts` is "" when the
+  # comparison did not run, and then only Releases close issues. It takes no secret,
+  # only this run's GITHUB_TOKEN with issues: write.
+  gate-issues:
+    name: Upgrade gate issues
+    needs: [sync, upgrade-comparison, release]
+    if: ${{ !cancelled() && needs.sync.result == 'success' && needs.sync.outputs.sha != '' }}
+    permissions:
+      contents: read
+      issues: write
+    uses: WOOWTECH/Woow_HA_App_Store/.github/workflows/woow-addon-gate-issues.yml@main
+    with:
+      sha: ${{ needs.sync.outputs.sha }}
+      verdicts: ${{ needs.upgrade-comparison.outputs.verdicts }}
