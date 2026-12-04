@@ -48,6 +48,11 @@ name: mirror-sync
 # where the Store tools read them. A breaking upstream change that is
 # intended: declare it in .mirror/<add-on dir>/upgrade-notes.yaml, commit,
 # then run this workflow by hand; the declaration goes into the Release notes.
+#
+# Version ceiling (版本上限, release-gating #216, #299):
+# .mirror/<add-on dir>/version-ceiling.yaml is copied into <add-on dir>/ the
+# same way; an add-on above it is held (暫緩), not released. Raising or
+# lifting it: edit or delete that file, commit, run this workflow by hand.
 
 on:
   schedule:
@@ -162,8 +167,9 @@ jobs:
 
           # Re-apply overlay
           cp -a /tmp/overlay/. .
-          # Upgrade comparison hooks and declarations (pipeline #91):
-          # .mirror/<add-on dir>/{upgrade-check/,upgrade-notes.yaml} -> <add-on dir>/
+          # Version ceiling (release-gating #216, #299) and upgrade comparison hooks and declarations (pipeline #91):
+          # .mirror/<add-on dir>/{version-ceiling.yaml,upgrade-check/,upgrade-notes.yaml} -> <add-on dir>/
+          # The tree was rebuilt from upstream above, so a file deleted from .mirror/ is gone from <add-on dir>/ too.
           for src in .mirror/*/; do
             [ -d "$src" ] || continue
             addon=$(basename "$src")
@@ -176,10 +182,12 @@ jobs:
               cp -a "$src/upgrade-check" "$addon/upgrade-check"
               echo "Copied .mirror/$addon/upgrade-check/ into $addon/"
             fi
-            if [ -f "$src/upgrade-notes.yaml" ]; then
-              cp -a "$src/upgrade-notes.yaml" "$addon/upgrade-notes.yaml"
-              echo "Copied .mirror/$addon/upgrade-notes.yaml into $addon/"
-            fi
+            for f in upgrade-notes.yaml version-ceiling.yaml; do
+              if [ -f "$src/$f" ]; then
+                cp -a "$src/$f" "$addon/$f"
+                echo "Copied .mirror/$addon/$f into $addon/"
+              fi
+            done
           done
           # Patch image: fields
           python3 .mirror/patch-image.py
