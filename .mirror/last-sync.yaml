@@ -1,6 +1,6 @@
-last_sync: 2026-12-31T03:21:54Z
+last_sync: 2027-01-01T03:23:12Z
 upstream_url: https://github.com/hassio-addons/repository
 upstream_branch: master
-upstream_commit: 849f87a6aec08c69744672542c7498fcca92d1bf
+upstream_commit: 5e72b3adf2cb609772f42ae10364b6284afe9839
 mirror_image_prefix: ghcr.io/woowtech/ha-mirror-
 keep_subdirs: jellyfin LICENSE.md
